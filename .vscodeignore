@@ -1,0 +1,15 @@
+.vscode/**
+.vscode-test/**
+src/**
+test-fixture/**
+test-fixture-complex/**
+node_modules/**
+out/**
+scripts/**
+.gitignore
+.eslintrc.json
+tsconfig.json
+webpack.config.js
+*.ts
+*.map
+*.log

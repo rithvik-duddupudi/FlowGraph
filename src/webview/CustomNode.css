@@ -1,0 +1,76 @@
+.custom-node {
+    padding: 10px;
+    border-radius: 5px;
+    background: #252526;
+    border: 1px solid #454545;
+    color: #cccccc;
+    min-width: 150px;
+    text-align: left;
+    font-family: 'Segoe WPC', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    transition: all 0.3s ease;
+}
+
+.custom-node.highlighted {
+    border-color: #007fd4;
+    box-shadow: 0 0 10px rgba(0, 127, 212, 0.5);
+    transform: scale(1.05);
+    z-index: 1000;
+}
+
+.custom-node.dimmed {
+    opacity: 0.3;
+}
+
+.node-header {
+    border-bottom: 1px solid #383838;
+    padding-bottom: 5px;
+    margin-bottom: 5px;
+    font-size: 14px;
+}
+
+.node-section {
+    margin-bottom: 5px;
+}
+
+.section-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #6d6d6d;
+    margin-bottom: 2px;
+}
+
+.variable-item {
+    font-size: 12px;
+    padding: 2px 4px;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: background 0.2s;
+}
+
+.variable-item:hover {
+    background: #37373d;
+    color: #ffffff;
+}
+
+.state-var {
+    color: #9cdcfe;
+}
+
+.prop-var {
+    color: #4ec9b0;
+}
+
+.effect-var {
+    color: #c586c0; 
+}
+
+.complexity-badge {
+    float: right;
+    font-size: 10px;
+    padding: 2px 5px;
+    border-radius: 10px;
+    color: white;
+    font-weight: bold;
+    min-width: 15px;
+    text-align: center;
+}
