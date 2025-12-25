@@ -49429,7 +49429,10 @@ function processComponent(path, file, nodes, componentMap, x, y) {
         // 2. State (useState)
         path.traverse({
             CallExpression(innerPath) {
-                if (innerPath.node.callee.type === 'Identifier' && innerPath.node.callee.name === 'useState') {
+                const callee = innerPath.node.callee;
+                const isUseState = (callee.type === 'Identifier' && callee.name === 'useState') ||
+                    (callee.type === 'MemberExpression' && callee.object.name === 'React' && callee.property.name === 'useState');
+                if (isUseState) {
                     // const [count, setCount] = useState(0);
                     if (innerPath.parent.type === 'VariableDeclarator' && innerPath.parent.id.type === 'ArrayPattern') {
                         const firstEl = innerPath.parent.id.elements[0];
@@ -49446,8 +49449,15 @@ function processComponent(path, file, nodes, componentMap, x, y) {
         const effects = [];
         path.traverse({
             CallExpression(innerPath) {
-                if (innerPath.node.callee.type === 'Identifier') {
-                    const name = innerPath.node.callee.name;
+                const callee = innerPath.node.callee;
+                let name = '';
+                if (callee.type === 'Identifier') {
+                    name = callee.name;
+                }
+                else if (callee.type === 'MemberExpression' && callee.object.name === 'React') {
+                    name = callee.property.name;
+                }
+                if (name) {
                     // Side Effects & Hooks
                     if (name.startsWith('use') && name !== 'useState' && name !== 'useContext') {
                         effects.push(name);
@@ -49469,7 +49479,29 @@ function processComponent(path, file, nodes, componentMap, x, y) {
                 }
             }
         });
-        const complexity = (propsVariables.length) + (stateVariables.length * 2) + (consumes.length) + (provides.length * 2) + (effects.length * 3);
+        // 4. Logic Density (Ternaries & Early Returns)
+        let logicDensity = 0;
+        let returns = 0;
+        path.traverse({
+            ReturnStatement() { returns++; },
+            ConditionalExpression() { logicDensity++; }
+        });
+        if (returns > 1)
+            logicDensity += (returns - 1);
+        // Calculate Components
+        const P = propsVariables.length;
+        let logicH = stateVariables.length; // starts with useState count
+        let logicC = consumes.length; // starts with useContext count
+        effects.forEach(hookName => {
+            if (['useSelector', 'useQuery', 'useMutation', 'useSubscription'].some(n => hookName.includes(n))) {
+                logicC++;
+            }
+            else {
+                logicH++;
+            }
+        });
+        // Formula: CCS = P + (2 * H) + (3 * C) + L
+        const complexity = P + (2 * logicH) + (3 * logicC) + logicDensity;
         nodes.push({
             id: name,
             data: {
@@ -49511,13 +49543,13 @@ function processComponentNode(name, path, file, nodes, componentMap, x, y) {
             }
         }
         // 2. State
-        // Inner traversal from the VariableDeclarator path (which wraps the init)
-        // We need to make sure we traverse ONLY the init (function body), but VariableDeclarator traversal 
-        // will hit the init.
+        // Inner traversal from the VariableDeclarator path
         path.traverse({
             CallExpression(innerPath) {
-                if (innerPath.node.callee.type === 'Identifier' && innerPath.node.callee.name === 'useState') {
-                    // const [val, setVal] = useState(0)
+                const callee = innerPath.node.callee;
+                const isUseState = (callee.type === 'Identifier' && callee.name === 'useState') ||
+                    (callee.type === 'MemberExpression' && callee.object.name === 'React' && callee.property.name === 'useState');
+                if (isUseState) {
                     if (innerPath.parent.type === 'VariableDeclarator' && innerPath.parent.id.type === 'ArrayPattern') {
                         const firstEl = innerPath.parent.id.elements[0];
                         if (firstEl && firstEl.type === 'Identifier') {
@@ -49533,8 +49565,15 @@ function processComponentNode(name, path, file, nodes, componentMap, x, y) {
         const effects = [];
         path.traverse({
             CallExpression(innerPath) {
-                if (innerPath.node.callee.type === 'Identifier') {
-                    const name = innerPath.node.callee.name;
+                const callee = innerPath.node.callee;
+                let name = '';
+                if (callee.type === 'Identifier') {
+                    name = callee.name;
+                }
+                else if (callee.type === 'MemberExpression' && callee.object.name === 'React') {
+                    name = callee.property.name;
+                }
+                if (name) {
                     // Side Effects & Hooks
                     if (name.startsWith('use') && name !== 'useState' && name !== 'useContext') {
                         effects.push(name);
@@ -49554,7 +49593,50 @@ function processComponentNode(name, path, file, nodes, componentMap, x, y) {
                 }
             }
         });
-        const complexity = (propsVariables.length) + (stateVariables.length * 2) + (consumes.length) + (provides.length * 2) + (effects.length * 3);
+        // 4. Logic Density (Ternaries & Early Returns)
+        let logicDensity = 0;
+        path.traverse({
+            ConditionalExpression() {
+                logicDensity++;
+            },
+            ReturnStatement(innerPath) {
+                // Heuristic: If return is inside an IfStatement, it's an early return.
+                // Or simply count all returns - 1? 
+                // Let's count returns that are NOT the last statement of the block? 
+                // Simpler: Count all ReturnStatements. If > 1, add (count - 1) to logic density.
+            }
+        });
+        // Better Logic Density: Count IfStatements + ConditionalExpressions?
+        // User said: "conditional return statements (early returns) or complex ternaries"
+        let returns = 0;
+        path.traverse({
+            ReturnStatement() { returns++; },
+            ConditionalExpression() { logicDensity++; }
+        });
+        if (returns > 1)
+            logicDensity += (returns - 1);
+        // Calculate Components
+        const P = propsVariables.length;
+        const H = stateVariables.length + effects.length; // State + Other Hooks (excluding connections)
+        // Refine H vs C:
+        // C = Connections (useContext, Redux useSelector, Apollo useQuery)
+        // H = Hooks (useState, useMemo, useCallback, custom hooks that aren't connections)
+        // We need to split 'effects' (which currently captured all use*) into H and C.
+        // And traverse specifically for useMemo/useCallback which were ignored before?
+        // Rerun traversal for better categorization?
+        // Let's rely on 'effects' array but split it.
+        let logicH = stateVariables.length; // starts with useState count
+        let logicC = consumes.length; // starts with useContext count
+        effects.forEach(hookName => {
+            if (['useSelector', 'useQuery', 'useMutation', 'useSubscription'].some(n => hookName.includes(n))) {
+                logicC++;
+            }
+            else {
+                logicH++; // useMemo, useCallback, useEffect, custom hooks
+            }
+        });
+        // Formula: CCS = P + (2 * H) + (3 * C) + L
+        const complexity = P + (2 * logicH) + (3 * logicC) + logicDensity;
         nodes.push({
             id: name,
             data: {

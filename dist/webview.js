@@ -35234,14 +35234,14 @@ function App() {
                 const status = n.data.filePath ? gitStatus[n.data.filePath] : null;
                 if (status) {
                     if (status.includes('M'))
-                        style = { border: '2px solid #f1c40f', boxShadow: '0 0 10px #f1c40f' }; // Modified (Yellow)
+                        style = { border: '2px solid #f1c40f', borderColor: '#f1c40f', boxShadow: '0 0 10px #f1c40f' }; // Modified (Yellow)
                     else if (status.includes('A') || status.includes('?'))
-                        style = { border: '2px solid #2ecc71', boxShadow: '0 0 10px #2ecc71' }; // New (Green)
+                        style = { border: '2px solid #2ecc71', borderColor: '#2ecc71', boxShadow: '0 0 10px #2ecc71' }; // New (Green)
                     else if (status.includes('D'))
-                        style = { border: '2px solid #e74c3c' }; // Deleted
+                        style = { border: '2px solid #e74c3c', borderColor: '#e74c3c' }; // Deleted
                 }
                 else if (impactedNodes.has(n.id)) {
-                    style = { border: '2px solid #9b59b6', boxShadow: '0 0 15px #9b59b6', animation: 'pulse 2s infinite' }; // Impacted (Purple)
+                    style = { border: '2px solid #9b59b6', borderColor: '#9b59b6', boxShadow: '0 0 15px #9b59b6', animation: 'pulse 2s infinite' }; // Impacted (Purple)
                     className = 'impacted-node';
                 }
             }
@@ -35252,7 +35252,8 @@ function App() {
                 data: {
                     ...n.data,
                     highlighted: relevantNodeIds.has(n.id) || (searchMatches.includes(n.id)),
-                    dimmed: isFiltering && !relevantNodeIds.has(n.id) && !isZombieModeEnabled && !isCircularModeEnabled // Zombie/Circular mode uses custom fading
+                    dimmed: isFiltering && !relevantNodeIds.has(n.id) && !isZombieModeEnabled && !isCircularModeEnabled,
+                    overrideColor: style ? style.borderColor : undefined // Pass color to CustomNode
                 }
             };
         });
@@ -35535,15 +35536,22 @@ const CustomNode = ({ data, isConnectable }) => {
         });
         window.dispatchEvent(event);
     };
-    // Determine color based on complexity
+    // Determine color based on complexity OR Visual State Override (Git Impact, Circular, etc)
     const complexity = data.complexity || 0;
     let borderColor = '#007fd4'; // Default Blue
-    if (complexity >= 10)
-        borderColor = '#e74c3c'; // Red - High
-    else if (complexity >= 5)
-        borderColor = '#e67e22'; // Orange - Moderate
-    else
-        borderColor = '#2ecc71'; // Green - Low
+    if (data.overrideColor) {
+        borderColor = data.overrideColor;
+    }
+    else {
+        if (complexity >= 26)
+            borderColor = '#e74c3c'; // Red - Critical
+        else if (complexity >= 16)
+            borderColor = '#e67e22'; // Orange - Complex
+        else if (complexity >= 8)
+            borderColor = '#f1c40f'; // Yellow - Moderate
+        else
+            borderColor = '#2ecc71'; // Green - Simple
+    }
     const style = {
         borderTop: `4px solid ${borderColor}`
     };

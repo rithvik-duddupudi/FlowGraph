@@ -11,6 +11,7 @@ interface CustomNodeData {
     dimmed?: boolean;
     complexity?: number;
     effects?: string[];
+    overrideColor?: string;
 }
 
 const CustomNode = ({ data, isConnectable }: NodeProps<CustomNodeData>) => {
@@ -23,12 +24,18 @@ const CustomNode = ({ data, isConnectable }: NodeProps<CustomNodeData>) => {
         window.dispatchEvent(event);
     };
 
-    // Determine color based on complexity
+    // Determine color based on complexity OR Visual State Override (Git Impact, Circular, etc)
     const complexity = data.complexity || 0;
     let borderColor = '#007fd4'; // Default Blue
-    if (complexity >= 10) borderColor = '#e74c3c'; // Red - High
-    else if (complexity >= 5) borderColor = '#e67e22'; // Orange - Moderate
-    else borderColor = '#2ecc71'; // Green - Low
+
+    if (data.overrideColor) {
+        borderColor = data.overrideColor;
+    } else {
+        if (complexity >= 26) borderColor = '#e74c3c'; // Red - Critical
+        else if (complexity >= 16) borderColor = '#e67e22'; // Orange - Complex
+        else if (complexity >= 8) borderColor = '#f1c40f'; // Yellow - Moderate
+        else borderColor = '#2ecc71'; // Green - Simple
+    }
 
     const style = {
         borderTop: `4px solid ${borderColor}`

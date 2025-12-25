@@ -585,11 +585,11 @@ export default function App() {
         else if (isGitModeEnabled) {
              const status = n.data.filePath ? gitStatus[n.data.filePath] : null;
              if (status) {
-                 if (status.includes('M')) style = { border: '2px solid #f1c40f', boxShadow: '0 0 10px #f1c40f' }; // Modified (Yellow)
-                 else if (status.includes('A') || status.includes('?')) style = { border: '2px solid #2ecc71', boxShadow: '0 0 10px #2ecc71' }; // New (Green)
-                 else if (status.includes('D')) style = { border: '2px solid #e74c3c' }; // Deleted
+                 if (status.includes('M')) style = { border: '2px solid #f1c40f', borderColor: '#f1c40f', boxShadow: '0 0 10px #f1c40f' }; // Modified (Yellow)
+                 else if (status.includes('A') || status.includes('?')) style = { border: '2px solid #2ecc71', borderColor: '#2ecc71', boxShadow: '0 0 10px #2ecc71' }; // New (Green)
+                 else if (status.includes('D')) style = { border: '2px solid #e74c3c', borderColor: '#e74c3c' }; // Deleted
              } else if (impactedNodes.has(n.id)) {
-                 style = { border: '2px solid #9b59b6', boxShadow: '0 0 15px #9b59b6', animation: 'pulse 2s infinite' }; // Impacted (Purple)
+                 style = { border: '2px solid #9b59b6', borderColor: '#9b59b6', boxShadow: '0 0 15px #9b59b6', animation: 'pulse 2s infinite' }; // Impacted (Purple)
                  className = 'impacted-node';
              }
         }
@@ -601,7 +601,8 @@ export default function App() {
             data: {
                 ...n.data,
                 highlighted: relevantNodeIds.has(n.id) || (searchMatches.includes(n.id)),
-                dimmed: isFiltering && !relevantNodeIds.has(n.id) && !isZombieModeEnabled && !isCircularModeEnabled // Zombie/Circular mode uses custom fading
+                dimmed: isFiltering && !relevantNodeIds.has(n.id) && !isZombieModeEnabled && !isCircularModeEnabled,
+                overrideColor: style ? (style as any).borderColor : undefined // Pass color to CustomNode
             }
         };
     });
